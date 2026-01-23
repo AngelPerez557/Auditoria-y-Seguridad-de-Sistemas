@@ -1,0 +1,46 @@
+PREGUNTAS DE SEGURIDAD DEL SISTEMA
+===================================
+
+1. ¿Qué funciones o métodos utilizó para sanitizar las entradas?
+
+Se utilizaron las siguientes funciones para sanitizar las entradas:
+
+- trim(): Se aplica a todas las entradas del usuario para eliminar espacios en blanco al inicio y al final de las cadenas. Esto se usa en index.php, form.php para los campos $User, $password, $mail y $descripcion.
+
+- htmlspecialchars(): Se utiliza en usuarios.php para sanitizar la salida de datos antes de mostrarlos en el HTML. Esto previene ataques XSS (Cross-Site Scripting) al convertir caracteres especiales como <, >, & en sus entidades HTML equivalentes.
+
+- Prepared Statements con bind_param(): Se utilizan declaraciones preparadas (prepared statements) en todas las consultas SQL con parámetros. Esto previene ataques de SQL Injection al separar el código SQL de los datos del usuario. Ejemplos:
+  * En index.php: $stmt->bind_param("ss", $User, $password);
+  * En form.php: $stmt->bind_param("ssss", $User, $mail, $password, $descripcion);
+
+
+2. ¿Qué método de hashing utilizó para las contraseñas?
+
+IMPORTANTE: Actualmente NO se está utilizando ningún método de hashing para las contraseñas. Las contraseñas se están almacenando y comparando en texto plano, lo cual representa un grave problema de seguridad.
+
+Recomendación de mejora:
+Se debería implementar password_hash() para almacenar contraseñas y password_verify() para validarlas. Ejemplo:
+- Al guardar: $password_hash = password_hash($password, PASSWORD_DEFAULT);
+- Al verificar: if (password_verify($password, $hash_from_db)) { ... }
+
+
+3. ¿Cómo validó que un usuario no autenticado no pueda saltar directamente al menú?
+
+La validación de autenticación se implementa mediante sesiones de PHP:
+
+- session_start(): Se inicia la sesión en todos los archivos PHP del sistema.
+
+- Verificación de sesión activa: Al inicio de las páginas protegidas (form.php y usuarios.php), se verifica si existe la variable de sesión que indica que el usuario está autenticado:
+
+  if (!isset($_SESSION['user'])) {
+      header("Location: index.php");
+      exit();
+  }
+
+- Este código verifica si $_SESSION['user'] está definida. Si no existe, significa que el usuario no ha iniciado sesión y es redirigido automáticamente a index.php (página de login).
+
+- La función exit() después del header() asegura que no se ejecute ningún código adicional después de la redirección.
+
+- Regeneración de ID de sesión: En index.php, después de una autenticación exitosa, se usa session_regenerate_id(true) para prevenir ataques de fijación de sesión.
+
+- Protección adicional: Se implementa un sistema de control de intentos fallidos que bloquea el acceso después de 5 intentos incorrectos mediante $_SESSION['intentos'].

@@ -81,6 +81,8 @@ if ($mensaje != "") {
 
 <br>
 <a href="logout.php">Cerrar sesión</a>
+<br>
+<a href="usuarios.php">Ver usuarios</a>
 
 </body>
 </html>
